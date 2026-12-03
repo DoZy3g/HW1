@@ -136,7 +136,7 @@
                     </div>
                     <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800">
                         <span class="text-slate-400 block text-[11px]">Electron Dose ($D_e$)</span>
-                        <span class="font-mono font-bold text-white text-sm sm:text-base">20 $e^-/\text{\AA}^2$</span>
+                        <span class="font-mono font-bold text-white text-sm sm:text-base">20 $e^-/\text{Å}^2$</span>
                         <span class="text-slate-500 text-[10px] block">Low-dose soft matter</span>
                     </div>
                     <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800">
@@ -353,7 +353,7 @@
                         <span class="text-[10px] text-slate-500 block">Weber $(I_{\text{bg}}-I)/I_{\text{bg}}$</span>
                     </div>
                     <div class="bg-slate-950/90 p-2.5 rounded-xl border border-slate-800">
-                        <span class="text-slate-400 text-[10px] uppercase block">$\text{OsO}_4$ Core Contrast</span>
+                        <span class="text-slate-400 text-[10px] uppercase block">OsO&#8324; Core Contrast</span>
                         <span id="osContrastVal" class="font-mono text-base font-bold text-amber-400">68.5%</span>
                         <span class="text-[10px] text-slate-500 block">Heavy-metal stain ($Z=76$)</span>
                     </div>
@@ -685,17 +685,17 @@
             } else {
                 btnBFP.className = 'px-2.5 py-1 rounded-md bg-sky-600 text-white font-medium transition';
                 btnRay.className = 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white font-medium transition';
-                desc.innerHTML = '2D Back Focal Plane (BFP) diffraction intensity: the white dashed circle represents the physical objective aperture cutoff $q_{\\max} = \\alpha_{\\text{obj}}/\\lambda$.';
+                desc.innerHTML = '2D Back Focal Plane (BFP) diffraction intensity: the dashed circle represents the physical objective aperture cutoff $q_{\\max} = \\alpha_{\\text{obj}}/\\lambda$.';
                 legend.innerHTML = `
                     <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-white inline-block"></span> Central Beam (000)</span>
                     <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full border border-dashed border-sky-400 inline-block"></span> Aperture Rim</span>
                     <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-600 inline-block"></span> Amorphous Halo</span>
                 `;
             }
+            updateSimulation();
             if (window.MathJax && window.MathJax.typesetPromise) {
                 window.MathJax.typesetPromise([desc, legend]);
             }
-            updateSimulation();
         }
 
         function toggleLUT() {
@@ -720,14 +720,15 @@
             const alpha_mrad = parseFloat(slider.value);
             const alpha_rad = alpha_mrad * 1e-3;
             const alphaSq = alpha_rad * alpha_rad;
+            const isOpen = alpha_mrad >= 44.9;
 
             // Physical aperture diameter D = 2 * f_obj * alpha
             const diameter_um = 2 * (PARAMS.f_obj_mm * 1000) * alpha_rad;
             const qMax_inv_nm = alpha_rad / PARAMS.lambda_nm;
 
-            document.getElementById('alphaBadge').textContent = `${alpha_mrad.toFixed(2)} mrad`;
-            document.getElementById('diameterBadge').innerHTML = alpha_mrad >= 44.9 ? 'Open (No Ap.)' : `${diameter_um.toFixed(1)} &mu;m`;
-            document.getElementById('qMaxBadge').innerHTML = `${qMax_inv_nm.toFixed(2)} nm<sup>-1</sup>`;
+            document.getElementById('alphaBadge').textContent = isOpen ? 'Open (≥45 mrad)' : `${alpha_mrad.toFixed(2)} mrad`;
+            document.getElementById('diameterBadge').innerHTML = isOpen ? 'None (Removed)' : `${diameter_um.toFixed(1)} &mu;m`;
+            document.getElementById('qMaxBadge').innerHTML = isOpen ? 'Unrestricted (Pole Piece)' : `${qMax_inv_nm.toFixed(2)} nm<sup>-1</sup>`;
 
             // Highlight matching preset button if within tolerance
             const presetValues = [1.56, 4.69, 10.94, 23.44, 45.0];
@@ -892,7 +893,7 @@
         }
 
         function drawRayDiagram(ctx, w, h, alpha_mrad) {
-            const cx = w * 0.54;
+            const cx = w * 0.56;
             const yInc = h * 0.03;
             const yLens = h * 0.44; // Objective lens principal plane
             const yBFP  = h * 0.63; // Back focal plane (f = 0.19h below lens)
@@ -921,12 +922,12 @@
             // Specimen Plane
             ctx.strokeStyle = '#94a3b8';
             ctx.lineWidth = 2.5;
-            ctx.beginPath(); ctx.moveTo(cx - w * 0.30, ySpec); ctx.lineTo(cx + w * 0.30, ySpec); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx - w * 0.28, ySpec); ctx.lineTo(cx + w * 0.28, ySpec); ctx.stroke();
             ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(cx - 14, ySpec, 3.8, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(cx + 14, ySpec, 3.5, 0, Math.PI * 2); ctx.fill();
 
-            // Objective Lens Principal Plane (wide enough to contain all high-angle scattered rays)
-            const lensW = w * 0.42;
+            // Objective Lens Principal Plane
+            const lensW = w * 0.40;
             ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
             ctx.strokeStyle = '#38bdf8';
             ctx.lineWidth = 1.5;
@@ -937,21 +938,20 @@
             ctx.fill(); ctx.stroke();
 
             // Objective Aperture Blades in the Back Focal Plane (BFP)
-            const maxGap = w * 0.30;
+            const maxGap = w * 0.28;
             const gapPx = Math.max(4, Math.min(maxGap, (alpha_mrad / 45) * maxGap));
             ctx.fillStyle = '#cbd5e1';
-            ctx.fillRect(cx - w * 0.42, yBFP - 3, w * 0.42 - gapPx, 6);
-            ctx.fillRect(cx + gapPx, yBFP - 3, w * 0.42 - gapPx, 6);
+            if (alpha_mrad < 44.9) {
+                ctx.fillRect(cx - w * 0.40, yBFP - 3, w * 0.40 - gapPx, 6);
+                ctx.fillRect(cx + gapPx, yBFP - 3, w * 0.40 - gapPx, 6);
+            }
 
             // Conjugate Image Plane
             ctx.strokeStyle = '#64748b';
             ctx.lineWidth = 2;
-            ctx.beginPath(); ctx.moveTo(cx - w * 0.38, yImg); ctx.lineTo(cx + w * 0.38, yImg); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx - w * 0.36, yImg); ctx.lineTo(cx + w * 0.36, yImg); ctx.stroke();
 
-            // 1. Unscattered Direct Beam (theta = 0):
-            // Travels parallel to optical axis from specimen (x0) to lens (x0),
-            // refracts at the lens through the back focal point (0 at yBFP),
-            // and continues in a STRAIGHT LINE to the inverted image point (-mag * x0 at yImg).
+            // 1. Unscattered Direct Beam (theta = 0)
             ctx.strokeStyle = '#34d399';
             ctx.lineWidth = 2;
             [-14, 0, 14].forEach(x0 => {
@@ -963,19 +963,17 @@
                 ctx.stroke();
             });
 
-            // 2. Elastically Scattered Electrons (scattering angle theta):
-            // Both specimen features (PS sphere at -14 and OsO4 domain at +14) scatter symmetrically
-            // to BOTH left (-theta) and right (+theta) in the Back Focal Plane.
+            // 2. Elastically Scattered Electrons (symmetric left & right cones for both features)
             [6, 14, 24, 36].forEach(theta => {
                 const r_bfp = (theta / 45) * maxGap;
-                const blocked = r_bfp > gapPx;
+                const blocked = alpha_mrad < 44.9 && r_bfp > gapPx;
 
                 [-1, 1].forEach(featureSide => {
-                    const x0 = featureSide * 14;    // Specimen feature position (-14 for PS, +14 for OsO4)
-                    const xImg = -mag * x0;         // Exact conjugate image position
+                    const x0 = featureSide * 14;
+                    const xImg = -mag * x0;
 
                     [-1, 1].forEach(scatterSide => {
-                        const xBFP = scatterSide * r_bfp; // Symmetric left & right BFP crossovers
+                        const xBFP = scatterSide * r_bfp;
                         const slopeAfterLens = (xImg - xBFP) / (yImg - yBFP);
                         const xLens = Math.max(-lensW + 4, Math.min(lensW - 4, xBFP - slopeAfterLens * (yBFP - yLens)));
 
@@ -984,7 +982,7 @@
 
                         ctx.beginPath();
                         ctx.moveTo(cx + x0, ySpec);
-                        ctx.lineTo(cx + xLens, yLens); // Single magnetic refraction at Objective Lens
+                        ctx.lineTo(cx + xLens, yLens);
 
                         if (!blocked) {
                             ctx.lineTo(cx + xImg, yImg);
@@ -1146,11 +1144,11 @@
             const ph = h - padT - padB;
 
             // Sample across 1.5 -> 45 mrad
-            const steps = 60;
+            const steps = 80;
             const cMat = computeMaterialParams(6, 2.0, 12.01, 15.0);
             const psMat = computeMaterialParams(5.6, 1.05, 12.01, 54.0);
 
-            // 1. Contrast Curve (Blue, normalized to max contrast at 1.5 mrad)
+            // 1. Contrast Curve (Blue, normalized 0.0 -> 1.0)
             ctx.beginPath();
             ctx.strokeStyle = '#38bdf8';
             ctx.lineWidth = 1.8;
@@ -1172,17 +1170,19 @@
             }
             ctx.stroke();
 
-            // 2. Resolution Blur Curve (Amber, U-shaped curve showing diffraction + Cs trade-off)
+            // 2. Resolution Blur Curve (Amber, log-normalized 0.0 -> 1.0 across [0.24 nm, 30 nm])
             ctx.beginPath();
             ctx.strokeStyle = '#fbbf24';
             ctx.lineWidth = 1.6;
+            const logMin = Math.log10(0.24);
+            const logMax = Math.log10(30.0);
             for (let i = 0; i <= steps; i++) {
                 const a_mrad = 1.5 + (i / steps) * (45.0 - 1.5);
                 const a_rad = a_mrad * 1e-3;
                 const d_diff = (0.61 * PARAMS.lambda_nm) / a_rad;
                 const d_cs = 0.25 * (PARAMS.Cs_mm * 1e6) * Math.pow(a_rad, 3);
                 const d_tot = Math.sqrt(d_diff * d_diff + d_cs * d_cs);
-                const normY = Math.min(1, Math.log10(1 + d_tot * 4) / Math.log10(1 + 28 * 4));
+                const normY = Math.max(0, Math.min(1, (Math.log10(d_tot) - logMin) / (logMax - logMin)));
 
                 const px = padL + (i / steps) * pw;
                 const py = padT + ph * (1 - normY);
@@ -1262,6 +1262,10 @@
         });
 
         temCanvas.addEventListener('touchend', () => {
+            probeTooltip.classList.add('hidden');
+        });
+
+        temCanvas.addEventListener('touchcancel', () => {
             probeTooltip.classList.add('hidden');
         });
 
