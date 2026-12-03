@@ -964,39 +964,38 @@
             });
 
             // 2. Elastically Scattered Electrons (scattering angle theta):
-            // Bends strictly ONCE at the objective lens principal plane (yLens),
-            // passes through r_bfp in the BFP, and continues in a straight line to xImg.
-            [5, 11, 19, 29, 40].forEach(theta => {
+            // Both specimen features (PS sphere at -14 and OsO4 domain at +14) scatter symmetrically
+            // to BOTH left (-theta) and right (+theta) in the Back Focal Plane.
+            [6, 14, 24, 36].forEach(theta => {
                 const r_bfp = (theta / 45) * maxGap;
                 const blocked = r_bfp > gapPx;
 
-                [-1, 1].forEach(dir => {
-                    const x0 = dir * 14;          // Specimen feature position
-                    const xBFP = dir * r_bfp;     // Exact BFP crossover position
-                    const xImg = -mag * x0;       // Exact conjugate image position
+                [-1, 1].forEach(featureSide => {
+                    const x0 = featureSide * 14;    // Specimen feature position (-14 for PS, +14 for OsO4)
+                    const xImg = -mag * x0;         // Exact conjugate image position
 
-                    // Straight ray trajectory after the lens: line connecting (xBFP, yBFP) and (xImg, yImg)
-                    const slopeAfterLens = (xImg - xBFP) / (yImg - yBFP);
-                    const xLens = Math.max(-lensW + 4, Math.min(lensW - 4, xBFP - slopeAfterLens * (yBFP - yLens)));
+                    [-1, 1].forEach(scatterSide => {
+                        const xBFP = scatterSide * r_bfp; // Symmetric left & right BFP crossovers
+                        const slopeAfterLens = (xImg - xBFP) / (yImg - yBFP);
+                        const xLens = Math.max(-lensW + 4, Math.min(lensW - 4, xBFP - slopeAfterLens * (yBFP - yLens)));
 
-                    ctx.strokeStyle = blocked ? 'rgba(244, 63, 94, 0.85)' : 'rgba(56, 189, 248, 0.88)';
-                    ctx.lineWidth = blocked ? 1.4 : 1.7;
+                        ctx.strokeStyle = blocked ? 'rgba(244, 63, 94, 0.55)' : 'rgba(56, 189, 248, 0.62)';
+                        ctx.lineWidth = blocked ? 1.2 : 1.4;
 
-                    ctx.beginPath();
-                    ctx.moveTo(cx + x0, ySpec);
-                    ctx.lineTo(cx + xLens, yLens); // Single magnetic refraction at Objective Lens
+                        ctx.beginPath();
+                        ctx.moveTo(cx + x0, ySpec);
+                        ctx.lineTo(cx + xLens, yLens); // Single magnetic refraction at Objective Lens
 
-                    if (!blocked) {
-                        // Straight line through aperture hole to conjugate image point
-                        ctx.lineTo(cx + xImg, yImg);
-                        ctx.stroke();
-                    } else {
-                        // Straight line from lens to aperture blade where it is absorbed
-                        ctx.lineTo(cx + xBFP, yBFP);
-                        ctx.stroke();
-                        ctx.fillStyle = '#f43f5e';
-                        ctx.beginPath(); ctx.arc(cx + xBFP, yBFP, 2.3, 0, Math.PI * 2); ctx.fill();
-                    }
+                        if (!blocked) {
+                            ctx.lineTo(cx + xImg, yImg);
+                            ctx.stroke();
+                        } else {
+                            ctx.lineTo(cx + xBFP, yBFP);
+                            ctx.stroke();
+                            ctx.fillStyle = 'rgba(244, 63, 94, 0.85)';
+                            ctx.beginPath(); ctx.arc(cx + xBFP, yBFP, 2.0, 0, Math.PI * 2); ctx.fill();
+                        }
+                    });
                 });
             });
 
